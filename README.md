@@ -5,7 +5,7 @@ Timegrass Viewer
 
 ### 使用者需要注意
 
-开发工具链配对正式 **Calcit CLI / @calcit/procs 0.47.1**，请重新安装完整模块图、生成 JS 并刷新。
+开发工具链配对正式 **Calcit CLI / @calcit/procs 0.49.0**，请重新安装完整模块图、生成 JS 并刷新。
 直接依赖使用已发布正式 Reel 0.11.11、UI 0.16.7、Respo 0.20.1、JS-FFI 0.2.26，
 传递 Router 0.12.19。UI 升级可能影响细节样式，不承诺逐像素一致。
 其他 npm 版本保持，安装隔离期为一小时。
