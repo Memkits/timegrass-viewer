@@ -17,10 +17,7 @@
                 states $ :states store
                 cursor $ :cursor store
                 state $ match (get states :data)
-                  (:some raw)
-                    if (nil? raw)
-                      app.schema/EditorState :content | :list? false :data None :error None
-                      read-editor raw
+                  (:some raw) (read-editor-or-default raw)
                   (:none)
                     app.schema/EditorState :content | :list? false :data None :error None
                 content $ :content state
@@ -46,7 +43,8 @@
                           try
                             match (try-parse-cirru-edn content)
                               (:ok parsed)
-                                if (map? parsed)
+                                if
+                                  .ok? $ try-decode-map-as parsed $ Map Dynamic Dynamic
                                   d! $ schema/Op :editor cursor $ -> state (assoc :list? true)
                                     assoc :data $ Some $ grab-info
                                       decode-map-as parsed $ Map Tag Dynamic
@@ -185,17 +183,26 @@
                       (:none) None
                     , :error $ match (get state :error)
                       (:some error)
-                        if (string? error) (Some error) None
+                        match (try-decode-map-as error String)
+                          (:ok text) (Some text)
+                          (:err _) None
                       (:none) None
           :examples $ []
-          :schema $ quote $ Fn V (-> schema/EditorState) (:generics V)
+          :schema $ quote $ Fn V (-> schema/EditorState) (:generics V) (:open :decode)
+        'read-editor-or-default $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defn read-editor-or-default (raw)
+            if (nil? raw)
+              app.schema/EditorState :content | :list? false :data None :error None
+              read-editor raw
+          :examples $ []
+          :schema $ quote $ Fn V (-> schema/EditorState) (:generics V) (:open :decode)
         'read-entry $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn read-entry (value)
             decode-map-as
               if (struct? value) (&struct:to-map value) value
               , 'app.schema/Entry
           :examples $ []
-          :schema $ quote $ Fn V (-> schema/Entry) (:generics V)
+          :schema $ quote $ Fn V (-> schema/Entry) (:generics V) (:open :decode)
         'read-groups $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn read-groups (groups read-item)
             filter-map-kv groups $ fn (day items)
@@ -233,7 +240,7 @@
                           Map String $ List Dynamic
                         , read-entry
           :examples $ []
-          :schema $ quote $ Fn V (-> schema/Info) (:generics V)
+          :schema $ quote $ Fn V (-> schema/Info) (:generics V) (:open :decode)
         'read-task-entry $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn read-task-entry (value)
             if (struct? value) (read-entry value)
@@ -245,7 +252,7 @@
                     , 'String
                   , :time $ task-time task
           :examples $ []
-          :schema $ quote $ Fn V (-> schema/Entry) (:generics V)
+          :schema $ quote $ Fn V (-> schema/Entry) (:generics V) (:open :decode)
         'style-list $ %{} 'CodeEntry (:doc |)
           :code $ quote $ def style-list
             {} $ :margin-bottom 4
@@ -255,9 +262,12 @@
           :code $ quote $ defn task-time (task)
             match (&map:get task :finished-time)
               (:some finished)
-                if (number? finished) finished $ decode-map-as
-                  .unwrap $ &map:get task :created-time
-                  , 'Number
+                match (try-decode-map-as finished Number)
+                  (:ok value) value
+                  (:err _)
+                    decode-map-as
+                      .unwrap $ &map:get task :created-time
+                      , 'Number
               (:none)
                 decode-map-as
                   .unwrap $ &map:get task :created-time
