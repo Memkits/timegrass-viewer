@@ -12,7 +12,7 @@ import { event__GT_edn } from '../js-out/respo.util.format.mjs';
 const t = c.init_tags(['event', 'children', 'click', 'input', 'some', 'store', 'states', 'cursor', 'data', 'content', 'list?', 'error', 'value', 'tasks', 'working', 'finished', 'notes', 'text', 'time', 'created-time', 'finished-time', 'grouped-tasks', 'grouped-notes']);
 const map = c._$n__$M_;
 const field = (v, k) => c.option_$o_unwrap(c.get(v, k));
-const nth = (v, i) => c.option_$o_unwrap(c.nth(v, i));
+const nth = (v, i) => c.option_$o_unwrap(c.get(v, i));
 const en = c._$n_enum_$o_nth;
 const stamp = (day) => new Date(2026, 0, day, 12).getTime();
 const task = map(t.text, 'working-fixture', t['created-time'], stamp(5));
@@ -89,7 +89,7 @@ test('Read enters listing and Edit returns to source without losing data', () =>
   s = field(field(store, t.states), t.data);
   assert.equal(field(s, t['list?']), false);
   assert.ok(c._$e_(field(s, t.data), data));
-  assert.equal(c._$n_map_$o_contains_$q_(field(store, t.states), t.states), false);
+  assert.notEqual(en(c.get(field(store, t.states), t.states), 0), t.some);
 });
 test('text input updates state through a single Enum', () => {
   const store = storeFor(state());
