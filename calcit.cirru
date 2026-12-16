@@ -683,6 +683,8 @@
                     base $ -> empty-wire
                       assoc :content $ :content state
                       assoc :list? $ :list? state
+                      assoc :data nil
+                      assoc :error nil
                     with-data $ match (:data state)
                       (:some data) (assoc base :data data)
                       (:none) base
@@ -692,12 +694,14 @@
                   assoc store :states $ update-states (:states store) cursor wire
               (:hydrate-storage data) data
           :examples $ []
-          :schema $ quote $ Fn app.schema/Store app.schema/Op String Number (-> app.schema/Store)
+          :schema $ quote $ Fn app.schema/Store app.schema/Op String Number (-> app.schema/Store) (:features :js-ffi)
           :tests $ [] $ %{} 'TestEntry (:name |hydrate-storage)
             :code $ quote $ let
+                null-node $ app.schema/edn->state-value $ EdnValue :nil
                 saved $ {}
                   :states $ {}
                     :cursor $ [] :editor 1
+                    :data null-node
                     :legacy false
                   :marker |saved
                 hydrated $ updater app.schema/store
@@ -706,10 +710,10 @@
               assert= ([] :editor 1) (:cursor hydrated)
               assert= saved $ app.schema/write-store hydrated
               let
-                  states $ {} (:keep |preserved) (:panel false)
+                  states $ {} (:keep |preserved) (:panel null-node)
                   base $ assoc app.schema/store :states states
                   editor $ app.schema/EditorState :content |hello :list? false :data None :error None
-                  wire $ {} (:content |hello) (:list? false)
+                  wire $ {} (:content |hello) (:list? false) (:data null-node) (:error null-node)
                   root $ updater base
                     app.schema/Op :editor ([]) editor
                     , |id 0
@@ -720,7 +724,7 @@
                     app.schema/Op :editor ([] :panel 7) editor
                     , |id 0
                 assert= (:states root)
-                  {} (:keep |preserved) (:panel false) (:data wire)
+                  {} (:keep |preserved) (:panel null-node) (:data wire)
                 assert= (:states panel)
                   {} (:keep |preserved)
                     :panel $ {} $ :data wire
