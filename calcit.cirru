@@ -82,9 +82,9 @@
                   , None
           :examples $ []
           :schema $ quote $ Fn (reel.typed/State schema/Op schema/Store)
-            Fn reel.typed/Control (-> Unit) (:features :state)
+            Fn reel.typed/Control (-> Unit) (:features :io :js-ffi :state)
             -> respo.schema/Component
-            :features :js-ffi :state
+            :features :io :js-ffi :state
         'comp-viewer $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defcomp comp-viewer (data)
             let
@@ -299,7 +299,7 @@
               :tags $ #{} :unit
             %{} 'TestEntry (:name |created-fallback)
               :code $ quote $ = 10
-                task-time $ {} (:created-time 10) (:finished-time nil)
+                task-time $ {} $ :created-time 10
               :tags $ #{} :unit
       :ns $ %{} 'NsEntry (:doc |)
         :code $ quote $ ns app.comp.container
@@ -343,21 +343,21 @@
           :doc "|Records an application operation received from Respo."
           :code $ quote $ defn dispatch! (op) (dispatch-resolved! op)
           :examples $ []
-          :schema $ quote $ Fn schema/Op (-> Unit) (:features :state)
+          :schema $ quote $ Fn schema/Op (-> Unit) (:features :io :js-ffi :state)
         'dispatch-resolved! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn dispatch-resolved! (op)
             reset! *reel $ match op
               (reel.typed/Control control) (typed/apply-control updater @*reel control)
               (app.schema/Op action)
                 typed/record-op updater @*reel action (generate-id!) (shared/now-ms)
+            render-app!
             , &unit
           :examples $ []
-          :schema $ quote $ Fn schema/ResolvedOp (-> Unit) (:features :js-ffi :state)
+          :schema $ quote $ Fn schema/ResolvedOp (-> Unit) (:features :io :js-ffi :state)
         'main! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn main! ()
             if config/dev? $ calcit.js/load-console-formatter!
             render-app!
-            add-watch! *reel :changes $ fn (r p) (render-app!)
             listen-devtools! |a on-control!
             js-ffi.browser/add-event-listener! |beforeunload $ fn (_) (persist-storage!)
             match (js-ffi.browser/storage-get |timegrass-viewer)
@@ -375,7 +375,7 @@
         'on-control! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn on-control! (control) (dispatch-resolved! control)
           :examples $ []
-          :schema $ quote $ Fn typed/Control (-> Unit) (:features :state)
+          :schema $ quote $ Fn typed/Control (-> Unit) (:features :io :js-ffi :state)
         'persist-storage! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn persist-storage! ()
             when-not @*storage-failed? $ js-ffi.browser/storage-set! |timegrass-viewer $ format-cirru-edn
@@ -384,13 +384,13 @@
           :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :js-ffi :state)
         'reload! $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn reload! () (remove-watch! *reel :changes) (clear-cache!)
-            add-watch! *reel :changes $ fn (r p) (render-app!)
+          :code $ quote $ defn reload! () (clear-cache!)
             reset! *reel $ typed/refresh updater @*reel schema/store
+            render-app!
             println |Code-updated.
             , &unit
           :examples $ []
-          :schema $ quote $ Fn (-> Unit) (:features :io :state)
+          :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
         'render-app! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn render-app! ()
             render-with! mount-target
@@ -417,6 +417,7 @@
                     shared/now-ms
                   eprintln "|Storage restore failed; original value kept."
                   , &unit
+            render-app!
             , &unit
           :examples $ []
           :schema $ quote $ Fn String (-> Unit) (:features :io :js-ffi :state)
@@ -693,13 +694,14 @@
                   assoc store :states $ update-states (:states store) cursor wire
               (:hydrate-storage data) data
           :examples $ []
-          :schema $ quote $ Fn app.schema/Store app.schema/Op String Number (-> app.schema/Store)
+          :schema $ quote $ Fn app.schema/Store app.schema/Op String Number (-> app.schema/Store) (:features :js-ffi)
           :tests $ [] $ %{} 'TestEntry (:name |hydrate-storage)
             :code $ quote $ let
+                null-node $ app.schema/edn->state-value $ EdnValue :nil
                 saved $ {}
                   :states $ {}
                     :cursor $ [] :editor 1
-                    :data nil
+                    :data null-node
                     :legacy false
                   :marker |saved
                 hydrated $ updater app.schema/store
@@ -708,10 +710,10 @@
               assert= ([] :editor 1) (:cursor hydrated)
               assert= saved $ app.schema/write-store hydrated
               let
-                  states $ {} (:keep |preserved) (:panel nil)
+                  states $ {} (:keep |preserved) (:panel null-node)
                   base $ assoc app.schema/store :states states
                   editor $ app.schema/EditorState :content |hello :list? false :data None :error None
-                  wire $ {} (:content |hello) (:list? false) (:data nil) (:error nil)
+                  wire $ {} (:content |hello) (:list? false) (:data null-node) (:error null-node)
                   root $ updater base
                     app.schema/Op :editor ([]) editor
                     , |id 0
@@ -722,7 +724,7 @@
                     app.schema/Op :editor ([] :panel 7) editor
                     , |id 0
                 assert= (:states root)
-                  {} (:keep |preserved) (:panel nil) (:data wire)
+                  {} (:keep |preserved) (:panel null-node) (:data wire)
                 assert= (:states panel)
                   {} (:keep |preserved)
                     :panel $ {} $ :data wire
