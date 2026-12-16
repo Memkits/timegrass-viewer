@@ -698,6 +698,7 @@
           :tests $ [] $ %{} 'TestEntry (:name |hydrate-storage)
             :code $ quote $ let
                 null-node $ app.schema/edn->state-value $ EdnValue :nil
+                kept-node $ app.schema/edn->state-value $ EdnValue :string |preserved
                 saved $ {}
                   :states $ {}
                     :cursor $ [] :editor 1
@@ -710,7 +711,7 @@
               assert= ([] :editor 1) (:cursor hydrated)
               assert= saved $ app.schema/write-store hydrated
               let
-                  states $ {} (:keep |preserved) (:panel null-node)
+                  states $ {} (:keep kept-node) (:panel null-node)
                   base $ assoc app.schema/store :states states
                   editor $ app.schema/EditorState :content |hello :list? false :data None :error None
                   wire $ {} (:content |hello) (:list? false) (:data null-node) (:error null-node)
