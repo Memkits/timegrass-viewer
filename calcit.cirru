@@ -29,7 +29,7 @@
                     div ({})
                       button $ {} (:style ui/button) (:inner-text |Edit)
                         :on-click $ fn (e d!)
-                          hint-fn $ Fn respo.schema/RespoEvent
+                          fn-type $ Fn respo.schema/RespoEvent
                             Fn *dispatch-op $ -> Unit
                             -> Unit
                           d! $ schema/Op :editor cursor $ assoc state :list? false
@@ -44,7 +44,7 @@
                       {} $ :style $ {} (:padding 8)
                       button $ {} (:style ui/button) (:inner-text |Read)
                         :on-click $ fn (e d!)
-                          hint-fn $ Fn respo.schema/RespoEvent
+                          fn-type $ Fn respo.schema/RespoEvent
                             Fn *dispatch-op $ -> Unit
                             -> Unit
                           match
@@ -67,7 +67,7 @@
                     textarea $ {} (:value content) (:placeholder |Content)
                       :style $ .merge ui/expand ui/textarea $ {} (:height |420px) (:font-family ui/font-code) (:white-space |nowrap)
                       :on-input $ fn (e d!)
-                        hint-fn $ Fn respo.schema/RespoEvent
+                        fn-type $ Fn respo.schema/RespoEvent
                           Fn *dispatch-op $ -> Unit
                           -> Unit
                         d! $ schema/Op :editor cursor $ assoc state :content
@@ -512,7 +512,6 @@
                                               as-store-node $ let
                                                   init $ assert-type (#{}) (Set StoreNode)
                                                 foldl xs init $ fn (acc item)
-                                                  hint-fn $ Fn (Set StoreNode) Dynamic $ -> (Set StoreNode)
                                                   match
                                                     js-nullish->option $ decode-store-node item
                                                     (:some x) (include acc x)
@@ -521,7 +520,7 @@
                                               as-store-node $ let
                                                   m $ decode-map-as v $ Map Dynamic Dynamic
                                                 .filter-map-kv m $ fn (k val)
-                                                  hint-fn $ Fn Dynamic Dynamic $ ->
+                                                  fn-type $ Fn Dynamic Dynamic $ ->
                                                     MapEntryDecision StoreNode $ JsNullish StoreNode
                                                   match
                                                     js-nullish->option $ decode-store-node k
@@ -551,14 +550,13 @@
                 as-store-node $ let
                     init $ assert-type (#{}) (Set StoreNode)
                   foldl xs init $ fn (acc item)
-                    hint-fn $ Fn (Set StoreNode) EdnValue $ -> (Set StoreNode)
                     match
                       js-nullish->option $ edn->state-value item
                       (:some v) (include acc v)
                       (:none) acc
               (:map m)
                 as-store-node $ .filter-map-kv m $ fn (k v)
-                  hint-fn $ Fn EdnValue EdnValue $ ->
+                  fn-type $ Fn EdnValue EdnValue $ ->
                     MapEntryDecision StoreNode $ JsNullish StoreNode
                   match
                     js-nullish->option $ edn->state-value k
@@ -582,12 +580,12 @@
                   (:none) ([])
                 states $ .filter-map-kv (dissoc states-raw :cursor)
                   fn (k v)
-                    hint-fn $ Fn respo.schema/CoordKey Dynamic $ ->
+                    fn-type $ Fn respo.schema/CoordKey Dynamic $ ->
                       MapEntryDecision respo.schema/CoordKey $ JsNullish StoreNode
                     MapEntryDecision :keep k $ decode-store-node v
                 extra $ .filter-map-kv (dissoc root :states)
                   fn (k v)
-                    hint-fn $ Fn Tag Dynamic $ ->
+                    fn-type $ Fn Tag Dynamic $ ->
                       MapEntryDecision Tag $ JsNullish StoreNode
                     MapEntryDecision :keep k $ decode-store-node v
               Store :cursor cursor :states states :extra extra
