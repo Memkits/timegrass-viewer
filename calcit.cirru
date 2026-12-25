@@ -3,14 +3,13 @@
   :about "|Machine-generated snapshot. Do not edit directly — changes will be overwritten. Use `calcit query` to inspect and `calcit edit`/`calcit tree` to modify. Run `calcit docs agents --contract` before mutations; use `--full` for first orientation or changed contract digest. Manual edits must follow format and schema conventions, then run `calcit edit format`."
   :package |app
   :entries $ {} $ :default
-    {} (:description |) (:init-fn 'app.main/main!) (:mode :js) (:reload-fn 'app.main/reload!) (:target :browser)
-      :feature-policy $ {}
-      :modules $ [] |respo.calcit/ |respo-ui.calcit/ |reel.calcit/ |js-ffi/
+    {} (:init-fn 'app.main/main!) (:reload-fn 'app.main/reload!) (:target :browser)
+      :modules $ []
       :type-slots $ {} $ :dispatch-op 'app.schema/Op
   :files $ {}
     'app.comp.container $ %{} 'FileEntry
       :defs $ {}
-        'comp-container $ %{} 'CodeEntry (:doc |)
+        'comp-container $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-container (reel on-control)
             let
                 store $ reel :store
@@ -80,12 +79,11 @@
                 if dev?
                   Some $ comp-controlled-reel reel ({}) on-control
                   , None
-          :examples $ []
           :schema $ quote $ Fn (reel.typed/State schema/Op schema/Store)
             Fn reel.typed/Control (-> Unit) (:features :io :js-ffi :state)
             -> respo.schema/Component
             :features :io :js-ffi :state
-        'comp-viewer $ %{} 'CodeEntry (:doc |)
+        'comp-viewer $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-viewer (data)
             let
                 from-day $ data :from-day
@@ -133,9 +131,8 @@
                                       :color $ hsl 0 0 70
                                       :font-size 13
                               , None
-          :examples $ []
           :schema $ quote $ Fn schema/Info (-> respo.schema/Component) (:features :js-ffi)
-        'grab-info $ %{} 'CodeEntry (:doc |)
+        'grab-info $ %{} 'CodeEntry
           :code $ quote $ defn grab-info (data)
             let
                 tasks $ let
@@ -169,14 +166,12 @@
               schema/Info :days (+ days weekday-index) :from-day
                 app.time/format-timestamp from-day (- 0 weekday-index) |YYYY-MM-DD
                 , :grouped-tasks grouped-tasks :grouped-notes grouped-notes
-          :examples $ []
           :schema $ quote $ Fn (Map Tag V) (-> schema/Info) (:generics V) (:features :js-ffi) (:open :decode)
-        'grab-info-from-edn $ %{} 'CodeEntry (:doc |)
+        'grab-info-from-edn $ %{} 'CodeEntry
           :code $ quote $ defn grab-info-from-edn (parsed)
             grab-info $ decode-map-as (schema/edn->state-value parsed) (Map Tag Dynamic)
-          :examples $ []
           :schema $ quote $ Fn EdnValue (-> schema/Info) (:features :js-ffi) (:open :decode)
-        'read-editor $ %{} 'CodeEntry (:doc |)
+        'read-editor $ %{} 'CodeEntry
           :code $ quote $ defn read-editor (raw)
             let
                 state $ decode-map-as raw $ Map Tag Dynamic
@@ -199,35 +194,31 @@
                           (:ok text) (Some text)
                           (:err _) None
                       (:none) None
-          :examples $ []
           :schema $ quote $ Fn V (-> schema/EditorState) (:generics V) (:open :decode)
-        'read-editor-or-default $ %{} 'CodeEntry (:doc |)
+        'read-editor-or-default $ %{} 'CodeEntry
           :code $ quote $ defn read-editor-or-default (raw)
             if (nil? raw)
               app.schema/EditorState :content | :list? false :data None :error None
               read-editor raw
-          :examples $ []
           :schema $ quote $ Fn V (-> schema/EditorState) (:generics V) (:open :decode)
-        'read-entry $ %{} 'CodeEntry (:doc |)
+        'read-entry $ %{} 'CodeEntry
           :code $ quote $ defn read-entry (value)
             decode-map-as
               match (try-struct->map value)
                 (:some m) m
                 (:none) value
               , 'app.schema/Entry
-          :examples $ []
           :schema $ quote $ Fn V (-> schema/Entry) (:generics V) (:open :decode)
-        'read-groups $ %{} 'CodeEntry (:doc |)
+        'read-groups $ %{} 'CodeEntry
           :code $ quote $ defn read-groups (groups read-item)
             filter-map-kv groups $ fn (day items)
               MapEntryDecision :keep day $ map items read-item
-          :examples $ []
           :schema $ quote $ Fn
             Map String $ List T
             Fn T $ -> schema/Entry
             -> $ Map String $ List schema/Entry
             :generics T
-        'read-info $ %{} 'CodeEntry (:doc |)
+        'read-info $ %{} 'CodeEntry
           :code $ quote $ defn read-info (value)
             struct-match value (schema/Info info info)
               _ _legacy $ let
@@ -255,9 +246,8 @@
                           .unwrap $ get data :grouped-notes
                           Map String $ List Dynamic
                         , read-entry
-          :examples $ []
           :schema $ quote $ Fn V (-> schema/Info) (:generics V) (:open :decode)
-        'read-task-entry $ %{} 'CodeEntry (:doc |)
+        'read-task-entry $ %{} 'CodeEntry
           :code $ quote $ defn read-task-entry (value)
             match (try-struct->map value)
               (:some m) (read-entry m)
@@ -269,14 +259,12 @@
                       .unwrap $ get task :text
                       , 'String
                     , :time $ task-time task
-          :examples $ []
           :schema $ quote $ Fn V (-> schema/Entry) (:generics V) (:open :decode)
-        'style-list $ %{} 'CodeEntry (:doc |)
+        'style-list $ %{} 'CodeEntry
           :code $ quote $ def style-list
             {} $ :margin-bottom 4
-          :examples $ []
           :schema $ quote $ Map Tag Number
-        'task-time $ %{} 'CodeEntry (:doc |)
+        'task-time $ %{} 'CodeEntry
           :code $ quote $ defn task-time (task)
             match (&map:get task :finished-time)
               (:some finished)
@@ -290,7 +278,6 @@
                 decode-map-as
                   .unwrap $ &map:get task :created-time
                   , 'Number
-          :examples $ []
           :schema $ quote $ Fn (Map Tag V) (-> Number) (:generics V)
           :tests $ []
             %{} 'TestEntry (:name |finished-wins)
@@ -301,50 +288,44 @@
               :code $ quote $ = 10
                 task-time $ {} $ :created-time 10
               :tags $ #{} :unit
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns app.comp.container
-          :require
-            respo-ui.core :refer $ hsl
-            respo-ui.core :as ui
-            respo.core :refer $ defcomp <> >> list-> div button textarea
-            respo.comp.space :refer $ space-x space-y
-            app.config :refer $ dev?
-            app.schema :as schema
-            reel.comp.reel :refer $ comp-controlled-reel
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns app.comp.container $ :require
+          respo-ui.core :refer $ hsl
+          respo-ui.core :as ui
+          respo.core :refer $ defcomp <> >> list-> div button textarea
+          respo.comp.space :refer $ space-x space-y
+          app.config :refer $ dev?
+          app.schema :as schema
+          reel.comp.reel :refer $ comp-controlled-reel
     'app.config $ %{} 'FileEntry
       :defs $ {}
-        'dev? $ %{} 'CodeEntry (:doc |)
+        'dev? $ %{} 'CodeEntry
           :code $ quote $ def dev?
             = |dev $ .unwrap-or (get-env |mode) |release
-          :examples $ []
           :schema $ quote Bool
-        'site $ %{} 'CodeEntry (:doc |)
+        'site $ %{} 'CodeEntry
           :code $ quote $ def site
             {} (:dev-ui |http://localhost:8100/main-fonts.css) (:release-ui |http://cdn.tiye.me/favored-fonts/main-fonts.css)
               :cdn-url |https://cos-sh.tiye.me/Memkits/timegrass-viewer/
               :title "|Timegrass Viewer"
               :icon |http://cdn.tiye.me/logo/memkits.png
               :storage-key |timegrass-viewer
-          :examples $ []
           :schema $ quote $ Map Tag String
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns app.config
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns app.config
     'app.main $ %{} 'FileEntry
       :defs $ {}
-        '*reel $ %{} 'CodeEntry (:doc |)
+        '*reel $ %{} 'CodeEntry
           :code $ quote $ defref *reel (typed/new-reel schema/store)
-          :examples $ []
           :schema $ quote $ Ref (typed/State schema/Op schema/Store)
-        '*storage-failed? $ %{} 'CodeEntry (:doc |)
+        '*storage-failed? $ %{} 'CodeEntry
           :code $ quote $ defref *storage-failed? false
-          :examples $ []
           :schema $ quote $ Ref Bool
         'dispatch! $ %{} 'CodeEntry
           :doc "|Records an application operation received from Respo."
           :code $ quote $ defn dispatch! (op) (dispatch-resolved! op)
-          :examples $ []
           :schema $ quote $ Fn schema/Op (-> Unit) (:features :io :js-ffi :state)
-        'dispatch-resolved! $ %{} 'CodeEntry (:doc |)
+        'dispatch-resolved! $ %{} 'CodeEntry
           :code $ quote $ defn dispatch-resolved! (op)
             reset! *reel $ match op
               (reel.typed/Control control) (typed/apply-control updater @*reel control)
@@ -352,9 +333,8 @@
                 typed/record-op updater @*reel action (generate-id!) (shared/now-ms)
             render-app!
             , &unit
-          :examples $ []
           :schema $ quote $ Fn schema/ResolvedOp (-> Unit) (:features :io :js-ffi :state)
-        'main! $ %{} 'CodeEntry (:doc |)
+        'main! $ %{} 'CodeEntry
           :code $ quote $ defn main! ()
             if config/dev? $ calcit.js/load-console-formatter!
             render-app!
@@ -365,40 +345,34 @@
               (:none) &unit
             println |App-started.
             , &unit
-          :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
-        'mount-target $ %{} 'CodeEntry (:doc |)
+        'mount-target $ %{} 'CodeEntry
           :code $ quote $ def mount-target
             narrow-element $ .unwrap $ js-ffi.browser/query-selector |.app
-          :examples $ []
           :schema $ quote respo.dom/DomElement
-        'on-control! $ %{} 'CodeEntry (:doc |)
+        'on-control! $ %{} 'CodeEntry
           :code $ quote $ defn on-control! (control) (dispatch-resolved! control)
-          :examples $ []
           :schema $ quote $ Fn typed/Control (-> Unit) (:features :io :js-ffi :state)
-        'persist-storage! $ %{} 'CodeEntry (:doc |)
+        'persist-storage! $ %{} 'CodeEntry
           :code $ quote $ defn persist-storage! ()
             when-not @*storage-failed? $ js-ffi.browser/storage-set! |timegrass-viewer $ format-cirru-edn
               schema/write-store $ @*reel :store
             , &unit
-          :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :js-ffi :state)
-        'reload! $ %{} 'CodeEntry (:doc |)
+        'reload! $ %{} 'CodeEntry
           :code $ quote $ defn reload! () (clear-cache!)
             reset! *reel $ typed/refresh updater @*reel schema/store
             render-app!
             println |Code-updated.
             , &unit
-          :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
-        'render-app! $ %{} 'CodeEntry (:doc |)
+        'render-app! $ %{} 'CodeEntry
           :code $ quote $ defn render-app! ()
             render-with! mount-target
               fn () $ comp-container @*reel on-control!
               , dispatch!
-          :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
-        'restore-storage! $ %{} 'CodeEntry (:doc |)
+        'restore-storage! $ %{} 'CodeEntry
           :code $ quote $ defn restore-storage! (raw)
             match
               try-js $ let
@@ -419,68 +393,58 @@
                   , &unit
             render-app!
             , &unit
-          :examples $ []
           :schema $ quote $ Fn String (-> Unit) (:features :io :js-ffi :state)
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns app.main
-          :require
-            respo.core :refer $ render-with! clear-cache!
-            app.comp.container :refer $ comp-container
-            app.updater :refer $ updater
-            app.schema :as schema
-            reel.util :refer $ listen-devtools!
-            app.config :as config
-            reel.typed :as typed
-            js-ffi.shared :as shared
-            respo.ffi.browser :refer $ narrow-element
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns app.main $ :require
+          respo.core :refer $ render-with! clear-cache!
+          app.comp.container :refer $ comp-container
+          app.updater :refer $ updater
+          app.schema :as schema
+          reel.util :refer $ listen-devtools!
+          app.config :as config
+          reel.typed :as typed
+          js-ffi.shared :as shared
+          respo.ffi.browser :refer $ narrow-element
     'app.schema $ %{} 'FileEntry
       :defs $ {}
-        'EditorState $ %{} 'CodeEntry (:doc |)
+        'EditorState $ %{} 'CodeEntry
           :code $ quote $ defstruct EditorState (:content String) (:list? Bool)
             :data $ Option app.schema/Info
             :error $ Option String
-          :examples $ []
           :schema $ quote StructDef
-        'Entry $ %{} 'CodeEntry (:doc |)
+        'Entry $ %{} 'CodeEntry
           :code $ quote $ defstruct Entry (:text String) (:time Number)
-          :examples $ []
           :schema $ quote StructDef
-        'Info $ %{} 'CodeEntry (:doc |)
+        'Info $ %{} 'CodeEntry
           :code $ quote $ defstruct Info (:from-day String) (:days Number)
             :grouped-tasks $ Map String $ List app.schema/Entry
             :grouped-notes $ Map String $ List app.schema/Entry
-          :examples $ []
           :schema $ quote StructDef
-        'Op $ %{} 'CodeEntry (:doc |)
+        'Op $ %{} 'CodeEntry
           :code $ quote $ defenum Op
             :editor (List respo.schema/CoordKey) app.schema/EditorState
             :hydrate-storage app.schema/Store
-          :examples $ []
           :schema $ quote EnumDef
-        'ResolvedOp $ %{} 'CodeEntry (:doc |)
+        'ResolvedOp $ %{} 'CodeEntry
           :code $ quote $ defunion ResolvedOp Op reel.typed/Control
-          :examples $ []
           :schema $ quote UnionDef
-        'Store $ %{} 'CodeEntry (:doc |)
+        'Store $ %{} 'CodeEntry
           :code $ quote $ defstruct Store
             :cursor $ List respo.schema/CoordKey
             :states $ Map respo.schema/CoordKey $ JsNullish app.schema/StoreNode
             :extra $ Map Tag $ JsNullish app.schema/StoreNode
-          :examples $ []
           :schema $ quote StructDef
-        'StoreNode $ %{} 'CodeEntry (:doc |)
+        'StoreNode $ %{} 'CodeEntry
           :code $ quote $ defunion StoreNode Bool Number String Tag Symbol app.schema/Info
             List $ JsNullish app.schema/StoreNode
             Set app.schema/StoreNode
             Map app.schema/StoreNode $ JsNullish app.schema/StoreNode
-          :examples $ []
           :schema $ quote UnionDef
-        'as-store-node $ %{} 'CodeEntry (:doc |)
+        'as-store-node $ %{} 'CodeEntry
           :code $ quote $ defn as-store-node (x) x
-          :examples $ []
           :schema $ quote $ Fn (JsNullish StoreNode)
             -> $ JsNullish StoreNode
-        'decode-store-node $ %{} 'CodeEntry (:doc |)
+        'decode-store-node $ %{} 'CodeEntry
           :code $ quote $ defn decode-store-node (v)
             if (nil? v) (as-store-node nil)
               match (try-decode-map-as v Bool)
@@ -527,13 +491,12 @@
                                                     (:some key)
                                                       MapEntryDecision :keep key $ decode-store-node val
                                                     (:none) (MapEntryDecision :drop)
-          :examples $ []
           :schema $ quote $ Fn V
             -> $ JsNullish StoreNode
             :generics V
             :features :js-ffi
             :open :decode
-        'edn->state-value $ %{} 'CodeEntry (:doc |)
+        'edn->state-value $ %{} 'CodeEntry
           :code $ quote $ defn edn->state-value (node)
             match node
               (:nil) (as-store-node nil)
@@ -563,11 +526,10 @@
                     (:some key)
                       MapEntryDecision :keep key $ edn->state-value v
                     (:none) (MapEntryDecision :drop)
-          :examples $ []
           :schema $ quote $ Fn EdnValue
             -> $ JsNullish StoreNode
             :features :js-ffi
-        'read-store $ %{} 'CodeEntry (:doc |)
+        'read-store $ %{} 'CodeEntry
           :code $ quote $ defn read-store (value)
             let
                 root $ decode-map-as value $ Map Tag Dynamic
@@ -589,50 +551,44 @@
                       MapEntryDecision Tag $ JsNullish StoreNode
                     MapEntryDecision :keep k $ decode-store-node v
               Store :cursor cursor :states states :extra extra
-          :examples $ []
           :schema $ quote $ Fn V (-> Store) (:generics V) (:open :decode)
-        'store $ %{} 'CodeEntry (:doc |)
+        'store $ %{} 'CodeEntry
           :code $ quote $ def store
             Store :cursor ([]) :states ({}) :extra $ {}
-          :examples $ []
           :schema $ quote Store
-        'write-store $ %{} 'CodeEntry (:doc |)
+        'write-store $ %{} 'CodeEntry
           :code $ quote $ defn write-store (store)
             assoc (:extra store) :states $ assoc (:states store) :cursor $ :cursor store
-          :examples $ []
           :schema $ quote $ Fn Store
             -> $ Map Tag $ JsNullish StoreNode
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns app.schema
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns app.schema
     'app.time $ %{} 'FileEntry
       :defs $ {}
-        'format-date $ %{} 'CodeEntry (:doc |)
+        'format-date $ %{} 'CodeEntry
           :code $ quote $ defn format-date (value offset pattern)
             let
                 fmt $ js-cast formatTime $ Fn String Number String (-> String) (:features :js-ffi)
               fmt value offset pattern
-          :examples $ []
           :schema $ quote $ Fn String Number String (-> String) (:features :js-ffi)
-        'format-timestamp $ %{} 'CodeEntry (:doc |)
+        'format-timestamp $ %{} 'CodeEntry
           :code $ quote $ defn format-timestamp (value offset pattern)
             let
                 fmt $ js-cast formatTime $ Fn Number Number String (-> String) (:features :js-ffi)
               fmt value offset pattern
-          :examples $ []
           :schema $ quote $ Fn Number Number String (-> String) (:features :js-ffi)
-        'week-day $ %{} 'CodeEntry (:doc |)
+        'week-day $ %{} 'CodeEntry
           :code $ quote $ defn week-day (value)
             let
                 wd $ js-cast weekDay $ Fn Number (-> Number) (:features :js-ffi)
               wd value
-          :examples $ []
           :schema $ quote $ Fn Number (-> Number) (:features :js-ffi)
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns app.time
-          :require $ |../time.mjs :refer $ formatTime weekDay
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns app.time $ :require
+          |../time.mjs :refer $ formatTime weekDay
     'app.updater $ %{} 'FileEntry
       :defs $ {}
-        'update-state-node $ %{} 'CodeEntry (:doc |)
+        'update-state-node $ %{} 'CodeEntry
           :code $ quote $ defn update-state-node (node cursor new-state)
             let
                 branch $ match node
@@ -649,9 +605,8 @@
                             (:none) ({})
                             (:some v) v
                     assoc branch key $ update-state-node child (.rest cursor) new-state
-          :examples $ []
           :schema $ quote $ Fn app.schema/StoreNode (List respo.schema/CoordKey) app.schema/StoreNode (-> app.schema/StoreNode) (:features :js-ffi)
-        'update-states $ %{} 'CodeEntry (:doc |)
+        'update-states $ %{} 'CodeEntry
           :code $ quote $ defn update-states (states cursor new-state)
             match (.first cursor)
               (:none) (assoc states :data new-state)
@@ -664,14 +619,13 @@
                           (:none) ({})
                           (:some sv) sv
                   assoc states key $ update-state-node branch (.rest cursor) new-state
-          :examples $ []
           :schema $ quote $ Fn
             Map respo.schema/CoordKey $ JsNullish app.schema/StoreNode
             List respo.schema/CoordKey
             , app.schema/StoreNode
               -> $ Map respo.schema/CoordKey $ JsNullish app.schema/StoreNode
               :features :js-ffi
-        'updater $ %{} 'CodeEntry (:doc |)
+        'updater $ %{} 'CodeEntry
           :code $ quote $ defn updater (store op op-id op-time)
             match op
               (:editor cursor state)
@@ -691,7 +645,6 @@
                       (:none) with-data
                   assoc store :states $ update-states (:states store) cursor wire
               (:hydrate-storage data) data
-          :examples $ []
           :schema $ quote $ Fn app.schema/Store app.schema/Op String Number (-> app.schema/Store) (:features :js-ffi)
           :tests $ [] $ %{} 'TestEntry (:name |hydrate-storage)
             :code $ quote $ let
@@ -732,6 +685,5 @@
                     :panel $ {} $ 7
                       {} $ :data wire
             :tags $ #{} :unit
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns app.updater
-          :require $ respo.cursor :as cursor
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns app.updater $ :require (respo.cursor :as cursor)
