@@ -136,21 +136,29 @@
           :code $ quote $ defn grab-info (data)
             let
                 tasks $ let
-                    tasks-map $ decode-map-as
-                      .unwrap $ &map:get data :tasks
-                      Map Tag Dynamic
-                    working $ decode-map-as
-                      .unwrap $ get tasks-map :working
-                      Map String Dynamic
-                    finished $ decode-map-as
-                      .unwrap $ get tasks-map :finished
-                      Map String Dynamic
+                    tasks-map $ match (&map:get data :tasks)
+                      (:some v)
+                        decode-map-as v $ Map Tag Dynamic
+                      (:none)
+                        assert-type ({}) (Map Tag Dynamic)
+                    working $ match (get tasks-map :working)
+                      (:some v)
+                        decode-map-as v $ Map String Dynamic
+                      (:none)
+                        assert-type ({}) (Map String Dynamic)
+                    finished $ match (get tasks-map :finished)
+                      (:some v)
+                        decode-map-as v $ Map String Dynamic
+                      (:none)
+                        assert-type ({}) (Map String Dynamic)
                   map-list-kv (.merge working finished)
                     fn (key value) (read-task-entry value)
                 notes $ map-list-kv
-                  decode-map-as
-                    .unwrap $ &map:get data :notes
-                    Map String Dynamic
+                  match (&map:get data :notes)
+                    (:some v)
+                      decode-map-as v $ Map String Dynamic
+                    (:none)
+                      assert-type ({}) (Map String Dynamic)
                   fn (key value) (read-entry value)
                 all-time $ .concat
                   map tasks $ fn (task) (task :time)
@@ -176,17 +184,24 @@
             let
                 state $ decode-map-as raw $ Map Tag Dynamic
               app.schema/EditorState :content
-                decode-map-as
-                  .unwrap $ get state :content
-                  , 'String
+                match (get state :content)
+                  (:some c) (decode-map-as c 'String)
+                  (:none) |
                 , :list?
-                  decode-map-as
-                    .unwrap $ get state :list?
-                    , 'Bool
+                  match (get state :list?)
+                    (:some b) (decode-map-as b 'Bool)
+                    (:none) false
                   , :data
                     match (get state :data)
                       (:some data)
-                        if (nil? data) None $ Some $ read-info data
+                        match (try-decode-map-as data schema/Info)
+                          (:ok info) (Some info)
+                          (:err _)
+                            match
+                              try-decode-map-as data $ Map Tag Dynamic
+                              (:ok _m)
+                                Some $ read-info data
+                              (:err _) None
                       (:none) None
                     , :error $ match (get state :error)
                       (:some error)
@@ -197,9 +212,11 @@
           :schema $ quote $ Fn V (-> schema/EditorState) (:generics V) (:open :decode)
         'read-editor-or-default $ %{} 'CodeEntry
           :code $ quote $ defn read-editor-or-default (raw)
-            if (nil? raw)
-              app.schema/EditorState :content | :list? false :data None :error None
-              read-editor raw
+            match
+              try-decode-map-as raw $ Map Tag Dynamic
+              (:ok _m) (read-editor raw)
+              (:err _)
+                app.schema/EditorState :content | :list? false :data None :error None
           :schema $ quote $ Fn V (-> schema/EditorState) (:generics V) (:open :decode)
         'read-entry $ %{} 'CodeEntry
           :code $ quote $ defn read-entry (value)
@@ -228,24 +245,26 @@
                       (:none) value
                     Map Tag Dynamic
                 schema/Info :from-day
-                  decode-map-as
-                    .unwrap $ get data :from-day
-                    , 'String
+                  match (get data :from-day)
+                    (:some v) (decode-map-as v 'String)
+                    (:none) |
                   , :days
-                    decode-map-as
-                      .unwrap $ get data :days
-                      , 'Number
+                    match (get data :days)
+                      (:some v) (decode-map-as v 'Number)
+                      (:none) 0
                     , :grouped-tasks
-                      read-groups
-                        decode-map-as
-                          .unwrap $ get data :grouped-tasks
-                          Map String $ List Dynamic
-                        , read-task-entry
-                      , :grouped-notes $ read-groups
-                        decode-map-as
-                          .unwrap $ get data :grouped-notes
-                          Map String $ List Dynamic
-                        , read-entry
+                      match (get data :grouped-tasks)
+                        (:some v)
+                          read-groups
+                            decode-map-as v $ Map String $ List Dynamic
+                            , read-task-entry
+                        (:none) ({})
+                      , :grouped-notes $ match (get data :grouped-notes)
+                        (:some v)
+                          read-groups
+                            decode-map-as v $ Map String $ List Dynamic
+                            , read-entry
+                        (:none) ({})
           :schema $ quote $ Fn V (-> schema/Info) (:generics V) (:open :decode)
         'read-task-entry $ %{} 'CodeEntry
           :code $ quote $ defn read-task-entry (value)
@@ -255,9 +274,9 @@
                 let
                     task $ decode-map-as value $ Map Tag Dynamic
                   schema/Entry :text
-                    decode-map-as
-                      .unwrap $ get task :text
-                      , 'String
+                    match (get task :text)
+                      (:some v) (decode-map-as v 'String)
+                      (:none) |
                     , :time $ task-time task
           :schema $ quote $ Fn V (-> schema/Entry) (:generics V) (:open :decode)
         'style-list $ %{} 'CodeEntry
@@ -271,13 +290,13 @@
                 match (try-decode-map-as finished Number)
                   (:ok value) value
                   (:err _)
-                    decode-map-as
-                      .unwrap $ &map:get task :created-time
-                      , 'Number
+                    match (&map:get task :created-time)
+                      (:some v) (decode-map-as v 'Number)
+                      (:none) 0
               (:none)
-                decode-map-as
-                  .unwrap $ &map:get task :created-time
-                  , 'Number
+                match (&map:get task :created-time)
+                  (:some v) (decode-map-as v 'Number)
+                  (:none) 0
           :schema $ quote $ Fn (Map Tag V) (-> Number) (:generics V)
           :tests $ []
             %{} 'TestEntry (:name |finished-wins)
@@ -348,7 +367,9 @@
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
         'mount-target $ %{} 'CodeEntry
           :code $ quote $ def mount-target
-            narrow-element $ .unwrap $ js-ffi.browser/query-selector |.app
+            match (js-ffi.browser/query-selector |.app)
+              (:some el) (narrow-element el)
+              (:none) (raise "|Missing .app mount target")
           :schema $ quote respo.dom/DomElement
         'on-control! $ %{} 'CodeEntry
           :code $ quote $ defn on-control! (control) (dispatch-resolved! control)
@@ -376,8 +397,12 @@
           :code $ quote $ defn restore-storage! (raw)
             match
               try-js $ let
-                  restored $ schema/read-store $ schema/edn->state-value
-                    .unwrap $ edn:parse raw
+                  parsed $ match (edn:parse raw)
+                    (:ok v) v
+                    (:err msg) (raise msg)
+                  restored $ match (schema/edn->state-value parsed)
+                    (:some sv) (schema/read-store sv)
+                    (:none) (raise "|Empty storage state")
                 reset! *reel $ typed/record-op updater @*reel (schema/Op :hydrate-storage restored) (generate-id!) (shared/now-ms)
                 reset! *storage-failed? false
                 , &unit
@@ -431,125 +456,143 @@
         'Store $ %{} 'CodeEntry
           :code $ quote $ defstruct Store
             :cursor $ List respo.schema/CoordKey
-            :states $ Map respo.schema/CoordKey $ JsNullish app.schema/StoreNode
-            :extra $ Map Tag $ JsNullish app.schema/StoreNode
+            :states $ Map respo.schema/CoordKey app.schema/StoreNode
+            :extra $ Map Tag app.schema/StoreNode
           :schema $ quote StructDef
         'StoreNode $ %{} 'CodeEntry
-          :code $ quote $ defunion StoreNode Bool Number String Tag Symbol app.schema/Info
-            List $ JsNullish app.schema/StoreNode
-            Set app.schema/StoreNode
-            Map app.schema/StoreNode $ JsNullish app.schema/StoreNode
+          :code $ quote $ defunion StoreNode Bool Number String Tag Symbol app.schema/Info (List app.schema/StoreNode) (Set app.schema/StoreNode) (Map app.schema/StoreNode app.schema/StoreNode)
           :schema $ quote UnionDef
         'as-store-node $ %{} 'CodeEntry
           :code $ quote $ defn as-store-node (x) x
-          :schema $ quote $ Fn (JsNullish StoreNode)
-            -> $ JsNullish StoreNode
+          :schema $ quote $ Fn StoreNode (-> StoreNode)
         'decode-store-node $ %{} 'CodeEntry
           :code $ quote $ defn decode-store-node (v)
-            if (nil? v) (as-store-node nil)
-              match (try-decode-map-as v Bool)
-                (:ok b) (as-store-node b)
-                (:err _)
-                  match (try-decode-map-as v Number)
-                    (:ok n) (as-store-node n)
-                    (:err _)
-                      match (try-decode-map-as v String)
-                        (:ok s) (as-store-node s)
-                        (:err _)
-                          match (try-decode-map-as v Tag)
-                            (:ok t) (as-store-node t)
-                            (:err _)
-                              match (try-decode-map-as v Symbol)
-                                (:ok sym) (as-store-node sym)
-                                (:err _)
-                                  match (try-decode-map-as v Info)
-                                    (:ok info) (as-store-node info)
-                                    (:err _)
-                                      match
-                                        try-decode-map-as v $ List Dynamic
-                                        (:ok xs)
-                                          as-store-node $ map xs decode-store-node
-                                        (:err _)
-                                          match
-                                            try-decode-map-as v $ Set Dynamic
-                                            (:ok xs)
-                                              as-store-node $ let
-                                                  init $ assert-type (#{}) (Set StoreNode)
-                                                foldl xs init $ fn (acc item)
-                                                  match
-                                                    js-nullish->option $ decode-store-node item
-                                                    (:some x) (include acc x)
-                                                    (:none) acc
-                                            (:err _)
-                                              as-store-node $ let
-                                                  m $ decode-map-as v $ Map Dynamic Dynamic
-                                                .filter-map-kv m $ fn (k val)
-                                                  fn-type $ Fn Dynamic Dynamic $ ->
-                                                    MapEntryDecision StoreNode $ JsNullish StoreNode
-                                                  match
-                                                    js-nullish->option $ decode-store-node k
-                                                    (:some key)
-                                                      MapEntryDecision :keep key $ decode-store-node val
-                                                    (:none) (MapEntryDecision :drop)
+            match (try-decode-map-as v Bool)
+              (:ok b)
+                Some $ as-store-node b
+              (:err _)
+                match (try-decode-map-as v Number)
+                  (:ok n)
+                    Some $ as-store-node n
+                  (:err _)
+                    match (try-decode-map-as v String)
+                      (:ok s)
+                        Some $ as-store-node s
+                      (:err _)
+                        match (try-decode-map-as v Tag)
+                          (:ok t)
+                            Some $ as-store-node t
+                          (:err _)
+                            match (try-decode-map-as v Symbol)
+                              (:ok sym)
+                                Some $ as-store-node sym
+                              (:err _)
+                                match (try-decode-map-as v Info)
+                                  (:ok info)
+                                    Some $ as-store-node info
+                                  (:err _)
+                                    match
+                                      try-decode-map-as v $ List Dynamic
+                                      (:ok xs)
+                                        Some $ as-store-node $ let
+                                            init $ assert-type ([]) (List StoreNode)
+                                          foldl xs init $ fn (acc item)
+                                            match (decode-store-node item)
+                                              (:some x) (conj acc x)
+                                              (:none) acc
+                                      (:err _)
+                                        match
+                                          try-decode-map-as v $ Set Dynamic
+                                          (:ok xs)
+                                            Some $ as-store-node $ let
+                                                init $ assert-type (#{}) (Set StoreNode)
+                                              foldl xs init $ fn (acc item)
+                                                match (decode-store-node item)
+                                                  (:some x) (include acc x)
+                                                  (:none) acc
+                                          (:err _)
+                                            match
+                                              try-decode-map-as v $ Map Dynamic Dynamic
+                                              (:ok m)
+                                                Some $ as-store-node $ .filter-map-kv m
+                                                  fn (k val)
+                                                    fn-type $ Fn Dynamic Dynamic $ -> (MapEntryDecision StoreNode StoreNode)
+                                                    match (decode-store-node k)
+                                                      (:some key)
+                                                        match (decode-store-node val)
+                                                          (:some sv) (MapEntryDecision :keep key sv)
+                                                          (:none) (MapEntryDecision :drop)
+                                                      (:none) (MapEntryDecision :drop)
+                                              (:err _) None
           :schema $ quote $ Fn V
-            -> $ JsNullish StoreNode
+            -> $ Option StoreNode
             :generics V
-            :features :js-ffi
             :open :decode
         'edn->state-value $ %{} 'CodeEntry
           :code $ quote $ defn edn->state-value (node)
             match node
-              (:nil) (as-store-node nil)
-              (:bool b) (as-store-node b)
-              (:number n) (as-store-node n)
-              (:string s) (as-store-node s)
+              (:nil) None
+              (:bool b)
+                Some $ as-store-node b
+              (:number n)
+                Some $ as-store-node n
+              (:string s)
+                Some $ as-store-node s
               (:tag s)
-                as-store-node $ to-tag s
+                Some $ as-store-node $ to-tag s
               (:symbol s)
-                as-store-node $ turn-symbol s
+                Some $ as-store-node $ turn-symbol s
               (:list xs)
-                as-store-node $ map xs edn->state-value
+                Some $ as-store-node $ let
+                    init $ assert-type ([]) (List StoreNode)
+                  foldl xs init $ fn (acc item)
+                    match (edn->state-value item)
+                      (:some v) (conj acc v)
+                      (:none) acc
               (:set xs)
-                as-store-node $ let
+                Some $ as-store-node $ let
                     init $ assert-type (#{}) (Set StoreNode)
                   foldl xs init $ fn (acc item)
-                    match
-                      js-nullish->option $ edn->state-value item
+                    match (edn->state-value item)
                       (:some v) (include acc v)
                       (:none) acc
               (:map m)
-                as-store-node $ .filter-map-kv m $ fn (k v)
-                  fn-type $ Fn EdnValue EdnValue $ ->
-                    MapEntryDecision StoreNode $ JsNullish StoreNode
-                  match
-                    js-nullish->option $ edn->state-value k
-                    (:some key)
-                      MapEntryDecision :keep key $ edn->state-value v
-                    (:none) (MapEntryDecision :drop)
+                Some $ as-store-node $ .filter-map-kv m
+                  fn (k v)
+                    fn-type $ Fn EdnValue EdnValue $ -> (MapEntryDecision StoreNode StoreNode)
+                    match (edn->state-value k)
+                      (:some key)
+                        match (edn->state-value v)
+                          (:some sv) (MapEntryDecision :keep key sv)
+                          (:none) (MapEntryDecision :drop)
+                      (:none) (MapEntryDecision :drop)
           :schema $ quote $ Fn EdnValue
-            -> $ JsNullish StoreNode
-            :features :js-ffi
+            -> $ Option StoreNode
         'read-store $ %{} 'CodeEntry
           :code $ quote $ defn read-store (value)
             let
                 root $ decode-map-as value $ Map Tag Dynamic
-                states-raw $ decode-map-as
-                  .unwrap $ get root :states
-                  Map respo.schema/CoordKey Dynamic
+                states-raw $ match (get root :states)
+                  (:some raw)
+                    decode-map-as raw $ Map respo.schema/CoordKey Dynamic
+                  (:none)
+                    assert-type ({}) (Map respo.schema/CoordKey Dynamic)
                 cursor $ match (get states-raw :cursor)
                   (:some raw-cursor)
                     decode-map-as raw-cursor $ List respo.schema/CoordKey
                   (:none) ([])
                 states $ .filter-map-kv (dissoc states-raw :cursor)
                   fn (k v)
-                    fn-type $ Fn respo.schema/CoordKey Dynamic $ ->
-                      MapEntryDecision respo.schema/CoordKey $ JsNullish StoreNode
-                    MapEntryDecision :keep k $ decode-store-node v
+                    fn-type $ Fn respo.schema/CoordKey Dynamic $ -> (MapEntryDecision respo.schema/CoordKey StoreNode)
+                    match (decode-store-node v)
+                      (:some sv) (MapEntryDecision :keep k sv)
+                      (:none) (MapEntryDecision :drop)
                 extra $ .filter-map-kv (dissoc root :states)
                   fn (k v)
-                    fn-type $ Fn Tag Dynamic $ ->
-                      MapEntryDecision Tag $ JsNullish StoreNode
-                    MapEntryDecision :keep k $ decode-store-node v
+                    fn-type $ Fn Tag Dynamic $ -> (MapEntryDecision Tag StoreNode)
+                    match (decode-store-node v)
+                      (:some sv) (MapEntryDecision :keep k sv)
+                      (:none) (MapEntryDecision :drop)
               Store :cursor cursor :states states :extra extra
           :schema $ quote $ Fn V (-> Store) (:generics V) (:open :decode)
         'store $ %{} 'CodeEntry
@@ -560,7 +603,7 @@
           :code $ quote $ defn write-store (store)
             assoc (:extra store) :states $ assoc (:states store) :cursor $ :cursor store
           :schema $ quote $ Fn Store
-            -> $ Map Tag $ JsNullish StoreNode
+            -> $ Map Tag StoreNode
       :ns $ %{} 'NsEntry $ :code
         quote $ ns app.schema
     'app.time $ %{} 'FileEntry
@@ -600,12 +643,9 @@
                   let
                       child $ match (get branch key)
                         (:none) ({})
-                        (:some sv)
-                          match (js-nullish->option sv)
-                            (:none) ({})
-                            (:some v) v
+                        (:some sv) sv
                     assoc branch key $ update-state-node child (.rest cursor) new-state
-          :schema $ quote $ Fn app.schema/StoreNode (List respo.schema/CoordKey) app.schema/StoreNode (-> app.schema/StoreNode) (:features :js-ffi)
+          :schema $ quote $ Fn app.schema/StoreNode (List respo.schema/CoordKey) app.schema/StoreNode (-> app.schema/StoreNode)
         'update-states $ %{} 'CodeEntry
           :code $ quote $ defn update-states (states cursor new-state)
             match (.first cursor)
@@ -614,29 +654,19 @@
                 let
                     branch $ match (get states key)
                       (:none) ({})
-                      (:some node)
-                        match (js-nullish->option node)
-                          (:none) ({})
-                          (:some sv) sv
+                      (:some node) node
                   assoc states key $ update-state-node branch (.rest cursor) new-state
-          :schema $ quote $ Fn
-            Map respo.schema/CoordKey $ JsNullish app.schema/StoreNode
-            List respo.schema/CoordKey
-            , app.schema/StoreNode
-              -> $ Map respo.schema/CoordKey $ JsNullish app.schema/StoreNode
-              :features :js-ffi
+          :schema $ quote $ Fn (Map respo.schema/CoordKey app.schema/StoreNode) (List respo.schema/CoordKey) app.schema/StoreNode
+            -> $ Map respo.schema/CoordKey app.schema/StoreNode
         'updater $ %{} 'CodeEntry
           :code $ quote $ defn updater (store op op-id op-time)
             match op
               (:editor cursor state)
                 let
-                    empty-wire $ assert-type ({})
-                      Map app.schema/StoreNode $ JsNullish app.schema/StoreNode
+                    empty-wire $ assert-type ({}) (Map app.schema/StoreNode app.schema/StoreNode)
                     base $ -> empty-wire
                       assoc :content $ :content state
                       assoc :list? $ :list? state
-                      assoc :data nil
-                      assoc :error nil
                     with-data $ match (:data state)
                       (:some data) (assoc base :data data)
                       (:none) base
@@ -645,27 +675,30 @@
                       (:none) with-data
                   assoc store :states $ update-states (:states store) cursor wire
               (:hydrate-storage data) data
-          :schema $ quote $ Fn app.schema/Store app.schema/Op String Number (-> app.schema/Store) (:features :js-ffi)
+          :schema $ quote $ Fn app.schema/Store app.schema/Op String Number (-> app.schema/Store)
           :tests $ [] $ %{} 'TestEntry (:name |hydrate-storage)
             :code $ quote $ let
                 null-node $ app.schema/edn->state-value $ EdnValue :nil
-                kept-node $ app.schema/edn->state-value $ EdnValue :string |preserved
+                kept-node $ match
+                  app.schema/edn->state-value $ EdnValue :string |preserved
+                  (:some v) v
+                  (:none) (app.schema/as-store-node |)
                 saved $ {}
                   :states $ {}
                     :cursor $ [] :editor 1
-                    :data null-node
                     :legacy false
                   :marker |saved
                 hydrated $ updater app.schema/store
                   app.schema/Op :hydrate-storage $ app.schema/read-store saved
                   , |id 0
+              assert= None null-node
               assert= ([] :editor 1) (:cursor hydrated)
               assert= saved $ app.schema/write-store hydrated
               let
-                  states $ {} (:keep kept-node) (:panel null-node)
+                  states $ {} $ :keep kept-node
                   base $ assoc app.schema/store :states states
                   editor $ app.schema/EditorState :content |hello :list? false :data None :error None
-                  wire $ {} (:content |hello) (:list? false) (:data null-node) (:error null-node)
+                  wire $ {} (:content |hello) (:list? false)
                   root $ updater base
                     app.schema/Op :editor ([]) editor
                     , |id 0
@@ -676,7 +709,7 @@
                     app.schema/Op :editor ([] :panel 7) editor
                     , |id 0
                 assert= (:states root)
-                  {} (:keep |preserved) (:panel null-node) (:data wire)
+                  {} (:keep |preserved) (:data wire)
                 assert= (:states panel)
                   {} (:keep |preserved)
                     :panel $ {} $ :data wire
