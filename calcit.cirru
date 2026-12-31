@@ -131,7 +131,7 @@
                                       :color $ hsl 0 0 70
                                       :font-size 13
                               , None
-          :schema $ quote $ Fn schema/Info (-> respo.schema/Component) (:features :js-ffi)
+          :schema $ quote $ Fn schema/Info (-> respo.schema/Component) (:features :io :js-ffi :state)
         'grab-info $ %{} 'CodeEntry
           :code $ quote $ defn grab-info (data)
             let
