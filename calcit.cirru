@@ -177,7 +177,10 @@
           :schema $ quote $ Fn (Map Tag V) (-> schema/Info) (:generics V) (:features :js-ffi) (:open :decode)
         'grab-info-from-edn $ %{} 'CodeEntry
           :code $ quote $ defn grab-info-from-edn (parsed)
-            grab-info $ decode-map-as (schema/edn->state-value parsed) (Map Tag Dynamic)
+            match (schema/edn->state-value parsed)
+              (:some v)
+                grab-info $ decode-map-as v $ Map Tag Dynamic
+              (:none) (raise "|Expected map EDN value")
           :schema $ quote $ Fn EdnValue (-> schema/Info) (:features :js-ffi) (:open :decode)
         'read-editor $ %{} 'CodeEntry
           :code $ quote $ defn read-editor (raw)

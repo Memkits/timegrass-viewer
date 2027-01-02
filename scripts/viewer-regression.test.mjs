@@ -79,7 +79,7 @@ test('Read enters listing and Edit returns to source without losing data', () =>
   store = runEvent(handler(render(store), t.click, 'Read'), store);
   let s = field(field(store, t.states), t.data);
   assert.equal(field(s, t['list?']), true);
-  assert.equal(field(s, t.error), null);
+  assert.equal(c.option_$o_unwrap_or(c.get(s, t.error), null), null);
   assert.ok(make_string(render(store)).includes('working-fixture'));
   const saved = write_store(store);
   const restored = read_store(c.parse_cirru_edn(c.format_cirru_edn(saved)));
